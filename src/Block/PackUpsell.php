@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace Infrangible\CheckoutCartPackUpsell\Block;
 
 use FeWeDev\Base\Json;
+use FeWeDev\Base\Variables;
 use Infrangible\CheckoutCartPackUpsell\Helper\Data;
 use Infrangible\CheckoutCartPackUpsell\Model\Pack;
 use Magento\Framework\View\Element\Template;
@@ -26,6 +27,7 @@ class PackUpsell extends Template
      * @param Data $packHelper
      * @param Pack $pack
      * @param Json $json
+     * @param Variables $variables
      * @param array $data
      * @phpstan-param array<string, mixed> $data
      */
@@ -34,6 +36,7 @@ class PackUpsell extends Template
         protected Data $packHelper,
         protected Pack $pack,
         protected Json $json,
+        protected Variables $variables,
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -52,15 +55,16 @@ class PackUpsell extends Template
     }
 
     /**
-     * Returns the number of pieces in a pack.
+     * Returns the text of the hint.
      *
      * @param Item $item
+     * @param int $missingQuantity
      *
-     * @return int
+     * @return string
      */
-    public function getPackSize(Item $item): int
+    public function getHint(Item $item, int $missingQuantity): string
     {
-        return $this->pack->getSize($item);
+        return __('Add %1 more to complete a pack of %2.', $missingQuantity, $this->pack->getSize($item))->render();
     }
 
     /**
@@ -85,12 +89,14 @@ class PackUpsell extends Template
      */
     public function getPostData(Item $item, int $missingQuantity): string
     {
+        $itemId = $this->variables->intValue($item->getId());
+
         return (string)$this->json->encode(
             [
                 'action' => $this->getUrl('checkout/cart/updatePost'),
                 'data'   => [
-                    sprintf('cart[%s][qty]', $item->getId()) => (int)$item->getQty() + $missingQuantity,
-                    'update_cart_action'                     => 'update_qty'
+                    sprintf('cart[%d][qty]', $itemId) => (int)$item->getQty() + $missingQuantity,
+                    'update_cart_action'              => 'update_qty'
                 ]
             ]
         );
