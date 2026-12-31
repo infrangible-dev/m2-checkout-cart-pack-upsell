@@ -102,8 +102,9 @@ class Pack
     }
 
     /**
-     * Tells whether the check of the stock found an error. The interface of Magento names a number as result, but
-     * it is an object.
+     * Tells whether the check of the stock found an error.
+     *
+     * The interface of Magento names a number as result, but it is an object.
      *
      * @param mixed $result
      *
@@ -111,7 +112,7 @@ class Pack
      */
     private function hasError(mixed $result): bool
     {
-        return $result instanceof DataObject && (bool)$result->getData('has_error');
+        return $result instanceof DataObject && $result->getData('has_error');
     }
 
     /**
