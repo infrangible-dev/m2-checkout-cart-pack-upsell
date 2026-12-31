@@ -1,4 +1,4 @@
-<?php
+<?php /** @noinspection PhpDeprecationInspection only the deprecated stock state checks the quantity of cart items */
 
 declare(strict_types=1);
 
@@ -52,11 +52,14 @@ class PackTest extends TestCase
         $product->method('getId')->willReturn('1');
         $product->method('getData')->willReturn($packSize);
 
+        $store = $this->createStub(Store::class);
+        $store->method('getWebsiteId')->willReturn('1');
+
         $item = $this->createStub(Item::class);
         $item->method('getProduct')->willReturn($product);
         $item->method('getQty')->willReturn($quantity);
         $item->method('getOptionByCode')->willReturn(null);
-        $item->method('getStore')->willReturn($this->createStub(Store::class));
+        $item->method('getStore')->willReturn($store);
 
         $this->assertSame($expected, (new Pack($packHelper, $stockState, new Variables()))->getMissingQuantity($item));
     }

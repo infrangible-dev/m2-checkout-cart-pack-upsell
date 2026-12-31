@@ -1,4 +1,4 @@
-<?php
+<?php /** @noinspection PhpDeprecationInspection only the deprecated stock state checks the quantity of cart items */
 
 declare(strict_types=1);
 
