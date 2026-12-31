@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
+use Infrangible\CheckoutCartPackUpsell\Block\PackUpsell;
+use Magento\Framework\Escaper;
+
+/** @var PackUpsell $block */
+/** @var Escaper $escaper */
+
+$item = $block->getItem();
+$missingQuantity = $item === null ? 0 : $block->getMissingQuantity($item);
+?>
+<?php if ($item !== null && $missingQuantity > 0): ?>
+    <div class="cart-pack-upsell">
+        <a href="#" role="button"
+           data-post="<?= $escaper->escapeHtmlAttr($block->getPostData($item, $missingQuantity)) ?>"><?=
+            $escaper->escapeHtml(
+                __('Add %1 more to complete a pack of %2.', $missingQuantity, $block->getPackSize($item))
+            )
+            ?></a>
+    </div>
+<?php endif; ?>
