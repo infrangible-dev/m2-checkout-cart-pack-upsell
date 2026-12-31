@@ -13,6 +13,7 @@ namespace Infrangible\CheckoutCartPackUpsell\Model;
 use FeWeDev\Base\Variables;
 use Infrangible\CheckoutCartPackUpsell\Helper\Data;
 use Magento\Catalog\Model\Product;
+use Magento\Catalog\Model\Product\Type;
 use Magento\CatalogInventory\Api\StockStateInterface;
 use Magento\Framework\DataObject;
 use Magento\Quote\Model\Quote\Item;
@@ -81,7 +82,7 @@ class Pack
     }
 
     /**
-     * Tells whether the stock is sufficient for the new quantity.
+     * Tells whether the stock is sufficient for the new quantity. The stock of a bundle is the one of its products.
      *
      * @param Item $item
      * @param float $quantity
@@ -90,13 +91,39 @@ class Pack
      */
     private function isAvailable(Item $item, float $quantity): bool
     {
+        $websiteId = $this->variables->intValue($item->getStore()->getWebsiteId());
+
+        if ($item->getProduct()->getTypeId() !== Type::TYPE_BUNDLE) {
+            return $this->isProductAvailable($this->getStockProduct($item), $quantity, $websiteId);
+        }
+
+        foreach ($item->getChildren() as $child) {
+            if (! $this->isProductAvailable($child->getProduct(), $quantity * (float)$child->getQty(), $websiteId)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Tells whether the stock of a product is sufficient.
+     *
+     * @param Product $product
+     * @param float $quantity
+     * @param int $websiteId
+     *
+     * @return bool
+     */
+    private function isProductAvailable(Product $product, float $quantity, int $websiteId): bool
+    {
         return ! $this->hasError(
             $this->stockState->checkQuoteItemQty(
-                $this->variables->intValue($this->getStockProduct($item)->getId()),
+                $this->variables->intValue($product->getId()),
                 $quantity,
                 $quantity,
                 $quantity,
-                $this->variables->intValue($item->getStore()->getWebsiteId())
+                $websiteId
             )
         );
     }

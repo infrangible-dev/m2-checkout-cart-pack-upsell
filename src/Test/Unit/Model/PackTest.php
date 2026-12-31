@@ -65,6 +65,60 @@ class PackTest extends TestCase
     }
 
     /**
+     * Magento cannot check the stock of a bundle, so its products are checked with their quantities.
+     *
+     * @return void
+     */
+    public function testBundle(): void
+    {
+        $this->assertSame(2, $this->getMissingBundles(18));
+        $this->assertSame(0, $this->getMissingBundles(17));
+    }
+
+    /**
+     * Returns the missing bundles for a pack of six. The cart contains four bundles with three pieces of a product.
+     *
+     * @param int $stock
+     *
+     * @return int
+     */
+    private function getMissingBundles(int $stock): int
+    {
+        $packHelper = $this->createStub(Data::class);
+        $packHelper->method('getAttributeCode')->willReturn('');
+        $packHelper->method('getDefaultPackSize')->willReturn('6');
+
+        $stockState = $this->createStub(StockStateInterface::class);
+        $stockState->method('checkQuoteItemQty')->willReturnCallback(
+            static fn (int $productId, float $quantity): DataObject => new DataObject(
+                ['has_error' => $productId !== 2 || $quantity > $stock]
+            )
+        );
+
+        $bundle = $this->createStub(Product::class);
+        $bundle->method('getId')->willReturn('1');
+        $bundle->method('getTypeId')->willReturn('bundle');
+
+        $product = $this->createStub(Product::class);
+        $product->method('getId')->willReturn('2');
+
+        $child = $this->createStub(Item::class);
+        $child->method('getProduct')->willReturn($product);
+        $child->method('getQty')->willReturn(3.0);
+
+        $store = $this->createStub(Store::class);
+        $store->method('getWebsiteId')->willReturn('1');
+
+        $item = $this->createStub(Item::class);
+        $item->method('getProduct')->willReturn($bundle);
+        $item->method('getQty')->willReturn(4.0);
+        $item->method('getChildren')->willReturn([$child]);
+        $item->method('getStore')->willReturn($store);
+
+        return (new Pack($packHelper, $stockState, new Variables()))->getMissingQuantity($item);
+    }
+
+    /**
      * Returns the pack size, the quantity, the availability and the expected missing pieces.
      *
      * @return array<string, array{string|null, float, bool, int}>
