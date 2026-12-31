@@ -16,6 +16,7 @@ use Magento\Catalog\Model\Product;
 use Magento\CatalogInventory\Api\StockStateInterface;
 use Magento\Framework\DataObject;
 use Magento\Quote\Model\Quote\Item;
+use Magento\Quote\Model\Quote\Item\Option;
 
 /**
  * Calculates the pieces that are missing to complete a pack.
@@ -89,15 +90,28 @@ class Pack
      */
     private function isAvailable(Item $item, float $quantity): bool
     {
-        $result = $this->stockState->checkQuoteItemQty(
-            $this->variables->intValue($this->getStockProduct($item)->getId()),
-            $quantity,
-            $quantity,
-            $quantity,
-            $this->variables->intValue($item->getStore()->getWebsiteId())
+        return ! $this->hasError(
+            $this->stockState->checkQuoteItemQty(
+                $this->variables->intValue($this->getStockProduct($item)->getId()),
+                $quantity,
+                $quantity,
+                $quantity,
+                $this->variables->intValue($item->getStore()->getWebsiteId())
+            )
         );
+    }
 
-        return ! $result instanceof DataObject || ! $result->getData('has_error');
+    /**
+     * Tells whether the check of the stock found an error. The interface of Magento names a number as result, but
+     * it is an object.
+     *
+     * @param mixed $result
+     *
+     * @return bool
+     */
+    private function hasError(mixed $result): bool
+    {
+        return $result instanceof DataObject && (bool)$result->getData('has_error');
     }
 
     /**
@@ -109,7 +123,8 @@ class Pack
      */
     private function getStockProduct(Item $item): Product
     {
-        $variant = $item->getOptionByCode('simple_product')?->getProduct();
+        $option = $item->getOptionByCode('simple_product');
+        $variant = $option instanceof Option ? $option->getProduct() : null;
 
         return $variant instanceof Product ? $variant : $item->getProduct();
     }
