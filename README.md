@@ -32,6 +32,9 @@ The hint has the CSS class `cart-pack-upsell`. It is made for Luma and themes ba
 - Magento Open Source or Adobe Commerce 2.4.6 or newer
 - PHP 8.1 or newer
 
+For the Hyvä theme:
+[Infrangible Checkout Cart Pack Upsell Hyvä](https://www.infrangible.dev/modules/checkout-cart-pack-upsell-hyva).
+
 ## Installation
 
 ```bash
